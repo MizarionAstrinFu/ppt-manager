@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 from pptx import Presentation
@@ -24,6 +24,7 @@ os.environ.update(
 from app import create_user
 from app.auth.router import create_access_token, hash_password
 from app.database import SessionLocal, engine
+from app.files.powerpoint import open_copy
 from app.main import app
 from app.merges.background import restore_slide_backgrounds
 from app.models import Project, User, Version
@@ -208,6 +209,38 @@ class Workflow(unittest.TestCase):
             self.submit(task, deck("B"))
         self.merge(tasks, status=400)
         self.assertEqual(self.client.get(self.url + "/base/download", headers=self.owner).content, self.original)
+
+    def test_powerpoint_instance_lifecycle(self):
+        import pythoncom
+        import win32com.client
+        from pywintypes import com_error
+
+        existing_app = MagicMock()
+        existing_document = MagicMock()
+        existing_app.Presentations.Open.return_value = existing_document
+
+        with patch.object(pythoncom, "CoInitialize"), patch.object(pythoncom, "CoUninitialize"), \
+                patch.object(win32com.client, "GetActiveObject", return_value=existing_app), \
+                patch.object(win32com.client, "DispatchEx") as dispatch_ex:
+            with open_copy(_root / "existing.pptx") as document:
+                self.assertIs(document, existing_document)
+            existing_document.Close.assert_called_once_with()
+            existing_app.Quit.assert_not_called()
+            dispatch_ex.assert_not_called()
+
+        owned_app = MagicMock()
+        owned_document = MagicMock()
+        owned_app.Presentations.Open.return_value = owned_document
+        no_running_server = com_error(-1, "No active server", None, None)
+
+        with patch.object(pythoncom, "CoInitialize"), patch.object(pythoncom, "CoUninitialize"), \
+                patch.object(win32com.client, "GetActiveObject", side_effect=no_running_server), \
+                patch.object(win32com.client, "DispatchEx", return_value=owned_app) as dispatch_ex:
+            with open_copy(_root / "owned.pptx") as document:
+                self.assertIs(document, owned_document)
+            dispatch_ex.assert_called_once_with("PowerPoint.Application")
+            owned_document.Close.assert_called_once_with()
+            owned_app.Quit.assert_called_once_with()
 
     def test_background_restoration(self):
         path = _root / "destination.pptx"

@@ -1,17 +1,17 @@
-"""Manage only the temporary document owned by this request."""
+"""Manage a request-owned PowerPoint instance without closing the user's Office session."""
 from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 
 from fastapi import HTTPException
 
-# Desktop PowerPoint may share a single process between automation clients.
+# PowerPoint uses a desktop COM server shared by interactive and background requests.
 office_lock = RLock()
 
 
 @contextmanager
 def open_copy(path: Path):
-    """Open an isolated working copy and leave other PowerPoint windows alone."""
+    """Open a private working copy and close only the application created here."""
     try:
         import pythoncom
         import win32com.client
@@ -21,13 +21,20 @@ def open_copy(path: Path):
 
     with office_lock:
         pythoncom.CoInitialize()
+        app = None
+        created_application = False
         try:
-            app = win32com.client.Dispatch("PowerPoint.Application")
+            try:
+                app = win32com.client.GetActiveObject("PowerPoint.Application")
+            except com_error:
+                app = win32com.client.DispatchEx("PowerPoint.Application")
+                created_application = True
+
             presentation = app.Presentations.Open(str(path.resolve()), WithWindow=False)
             try:
                 yield presentation
             finally:
-                # Discard outstanding edits on failure. Never quit a shared application.
+                # Discard unsaved changes on failure, then close only our document.
                 try:
                     presentation.Saved = True
                 finally:
@@ -35,4 +42,10 @@ def open_copy(path: Path):
         except com_error as exc:
             raise HTTPException(503, "PowerPoint 处理失败，请检查本机 Office 和演示文稿") from exc
         finally:
-            pythoncom.CoUninitialize()
+            try:
+                if created_application and app is not None:
+                    app.Quit()
+            except com_error:
+                pass
+            finally:
+                pythoncom.CoUninitialize()
