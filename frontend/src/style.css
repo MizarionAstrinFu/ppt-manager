@@ -1,0 +1,89 @@
+:root {
+  --el-color-primary: #276b52;
+  --el-color-primary-light-3: #68917e;
+  --el-color-primary-light-5: #96b1a2;
+  --el-color-primary-light-7: #c2d1c6;
+  --el-color-primary-light-8: #d8e3dc;
+  --el-color-primary-light-9: #edf2ee;
+  --el-color-primary-dark-2: #1b543e;
+  --el-font-family:
+    "Aptos", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+
+  font-family:
+    "Aptos", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color: #29352e;
+  background: #f5f6f2;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: #276b55;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(52, 125, 89, 0.6);
+  outline-offset: 3px;
+}
+
+.brand-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: #dce9c7;
+  color: #25503b;
+  font-size: 19px;
+  font-weight: 760;
+}
+
+.el-dialog {
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
